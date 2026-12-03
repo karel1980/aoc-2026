@@ -1,3 +1,6 @@
+from typing import Any
+
+
 def read_grid(input_file='day3.input'):
     with open(input_file, 'r') as day3:
         lines = [l.strip() for l in day3.readlines()]
@@ -36,13 +39,10 @@ def has_square(grid: list[str], row: int, col: int, square_size: int) -> int:
 def part2(input_file='day3.input'):
     grid = read_grid(input_file)
 
-    coords = []
     height = len(grid)
     width = len(grid[0])
-    for row in range(height):
-        for col in range(width):
-            if grid[row][col] == '#':
-                coords.append((row, col))
+
+    coords = grid_to_coords(grid, height, width)
 
     count = 0
     for point1 in coords:
@@ -68,6 +68,16 @@ def part2(input_file='day3.input'):
                 count += 1
 
     return count
+
+
+def grid_to_coords(grid: list[str], height: int, width: int) -> list[Any]:
+    coords = []
+    for row in range(height):
+        for col in range(width):
+            if grid[row][col] == '#':
+                coords.append((row, col))
+    return coords
+
 
 def print_points(points, height, width):
     rows = []
