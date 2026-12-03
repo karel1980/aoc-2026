@@ -1,7 +1,7 @@
 import unittest
 from unittest import TestCase
 
-from day3 import read_grid, part1
+from day3 import read_grid, part1, part2
 
 
 class TestDay3(TestCase):
@@ -16,7 +16,7 @@ class TestDay3(TestCase):
         self.assertEqual(actual, 1)
 
     def test_part2_3x3(self):
-        actual = part1('examples/day3.3x3')
+        actual = part2('examples/day3.3x3')
 
         self.assertEqual(actual, 6)
 
