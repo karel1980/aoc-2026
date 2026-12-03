@@ -13,12 +13,22 @@ class TestDay3(TestCase):
     def test_part1(self):
         actual = part1('examples/day3.example.input')
 
-        self.assertEqual(actual, 1)
+        self.assertEqual(1, actual)
+
+    def test_part1_nested(self):
+        actual = part1('examples/day3.nested')
+
+        self.assertEqual(2, actual)
 
     def test_part2_3x3(self):
         actual = part2('examples/day3.3x3')
 
-        self.assertEqual(actual, 6)
+        self.assertEqual(6, actual)
+
+    def test_part2_3x3_skewed(self):
+        actual = part2('examples/day3.3x3-skewed')
+
+        self.assertEqual(6, actual)
 
 if __name__=="__main__":
     unittest.main()

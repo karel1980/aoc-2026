@@ -44,8 +44,6 @@ def part2(input_file='day3.input'):
             if grid[row][col] == '#':
                 coords.append((row, col))
 
-    coords = set(coords)
-
     count = 0
     for point1 in coords:
         for point2 in coords:
@@ -56,7 +54,7 @@ def part2(input_file='day3.input'):
 
             dy = row2 - row1
             dx = col2 - col1
-            valid_pair = dy >= 0 and dx >= 0 and dx >= dy
+            valid_pair = dy >= 0 and dx > 0
 
             if not valid_pair: continue
 
@@ -64,11 +62,23 @@ def part2(input_file='day3.input'):
             point4 = (row1 + dx, col1 - dy)
 
             if point3 in coords and point4 in coords:
-                print("quad found: ", point1, point2, point3, point4)
+                # print("quad found: ", point1, point2, point3, point4)
+                # print("dy, dx: ", dy, dx)
+                # print_points([point1, point2, point3, point4], height, width)
                 count += 1
 
     return count
 
+def print_points(points, height, width):
+    rows = []
+    for y in range(height):
+        rows.append(["."] * width)
+
+    for p in points:
+        rows[p[0]][p[1]] = "#"
+
+    for row in rows:
+        print("".join(row))
 
 if __name__ == "__main__":
     print("part 1:")
