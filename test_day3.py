@@ -15,5 +15,10 @@ class TestDay3(TestCase):
 
         self.assertEqual(actual, 1)
 
+    def test_part2_3x3(self):
+        actual = part1('examples/day3.3x3')
+
+        self.assertEqual(actual, 6)
+
 if __name__=="__main__":
     unittest.main()
