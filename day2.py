@@ -10,6 +10,7 @@ COLORS = "roygbv"
 def part1(input_path):
     instructions = read_input(input_path)
 
+    # return calculate_total_distance(instructions)
     return calculate_total_distance(instructions)
 
 
@@ -17,10 +18,10 @@ def calculate_total_distance(instructions: str) -> int:
     distance = 0
     state = 0
 
-    for instruction in instructions:
-        current_color = COLORS[state]
-        step_distance = calculate_step_distance(current_color, instruction)
-        # print(f"from {current_color} to {instruction}: {step_distance}")
+    steps = zip(instructions[:-1], instructions[1:])
+
+    for step_from, step_to in steps:
+        step_distance = calculate_step_distance(step_from, step_to)
         distance = distance + step_distance
         state = (state + step_distance) % len(COLORS)
 
