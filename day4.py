@@ -17,7 +17,7 @@ def part1(input_file='day4.input'):
 
 def instruction_reprint_cost(line):
     b = find_cheapest_barcode(line)
-    print(f"cheapest for {line}: {b}")
+    #print(f"cheapest for {line}: {b}")
     return barcode_cost(find_cheapest_barcode(line))
 
 def find_cheapest_barcode(line):
@@ -25,7 +25,7 @@ def find_cheapest_barcode(line):
     counter = Counter(line)
 
     for barcode_length in range(1, len(line) + 1): 
-        print(f"trying length {barcode_length} for {line}")
+        #print(f"trying length {barcode_length} for {line}")
         barcode = find_barcode(barcode_length, line)
         if barcode != None:
             return barcode
@@ -39,7 +39,7 @@ def find_barcode(barcode_length, line):
     barcode = ['?'] * barcode_length
 
     for i,c in enumerate(line):
-        print(f"{line}: {i} {c} {barcode}")
+        #print(f"{line}: {i} {c} {barcode}")
         if c == '?':
             continue
 
@@ -49,16 +49,17 @@ def find_barcode(barcode_length, line):
         elif barcode[barcode_pos] == c:
             continue
         else:
-            print("conflict")
+            #print("conflict")
             return None # conflict in characters
 
-    print(f"barcode for {line}: {barcode}")      
+    #print(f"barcode for {line}: {barcode}")      
     return barcode
 
 def part2(input_file='day4.input'):
     lines = read_input(input_file)
+    barcode = "".join(lines)
 
-    return 0
+    return instruction_reprint_cost(barcode)
 
 if __name__ == "__main__":
     print("part 1:")
