@@ -76,7 +76,33 @@ class Day5() {
         }.sum()
     }
 
-    fun part2(): Int = 0
+    fun part2(buttons: List<Button>): Int {
+        val queue = ArrayDeque(listOf(0 to emptyList<Button>()))
+        val seen = mutableSetOf<Int>(0)
+
+        var total = 0
+
+        while (queue.isNotEmpty()) {
+            val (currentValue, currentSequence) = queue.removeFirst()
+
+            for (button in buttons) {
+                var newValue = button.press(currentValue)
+                val newSequence = currentSequence + button
+                if (newValue > 9999) {
+                    newValue = currentValue
+                }
+                if (newValue !in seen) {
+                    seen.add(newValue)
+                    queue.addLast(newValue to newSequence)
+                    if (newValue < 10000) {
+                        total += newValue
+                    } else {
+                    }
+                }
+            }
+        }
+        return total
+    }
 }
 
 fun <T> List<T>.combinationsSequence(k: Int): Sequence<List<T>> = sequence {
@@ -154,5 +180,15 @@ fun main() {
         MultiplyButton(9)
     ))}")
 
-    println("Part 2: ${day5.part2()}")
+    println("Part 2: ${day5.part2(listOf(
+        ReplaceButton(1, 9),
+        NumberButton(5),
+        DivideButton(3),
+        ReplaceButton(0, 1),
+        OctButton(),
+        NumberButton(9),
+        MultiplyButton(7),
+        BackspaceButton(),
+        MultiplyButton(9)
+    ))}")
 }
