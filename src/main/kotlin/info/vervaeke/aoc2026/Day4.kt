@@ -1,16 +1,7 @@
 package info.vervaeke.aoc2026
 
 class Day4(resourceName: String) {
-    val input = readInput(resourceName)
-
-    fun readInput(resourceName: String): List<String> {
-        val stream = requireNotNull(javaClass.classLoader.getResourceAsStream(resourceName)) {
-            "Resource not found: $resourceName"
-        }
-        return stream.bufferedReader().use { reader ->
-            reader.readLines().map { it.trim() }
-        }
-    }
+    val input = readLines(resourceName)
 
     fun part1(): Int =
         input.sumOf { reprintCost(it) }
