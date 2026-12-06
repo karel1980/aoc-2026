@@ -110,32 +110,17 @@ data class World(val connections: List<Pair<Int, Int>>) {
         val isCorner = (top || bottom) && (left || right)
         val isEdge = (top || bottom || left || right) && !isCorner
 
-//        println("now we are at (${row}, ${col})")
-//        println("My known neighbours are: ${neighbours.joinToString(", ")}")
         val candidates = when {
-            isCorner -> {
-//                println("this is a corner position")
-                cornerNodes
-            }
-
-            isEdge -> {
-//                println("this is an edge position")
-                edgeNodes
-            }
-
-            else -> {
-//                println("this is an innner element")
-                innerNodes
-            }
+            isCorner -> cornerNodes
+            isEdge -> edgeNodes
+            else -> innerNodes
         }
-//        println("There are ${candidates.size} candidates: ${candidates.joinToString(", ")}")
 
         val result = candidates
             .filter { it in remaining }
             .first { candidate ->
                 neighbours.all { it in neighboursOf(candidate) }
             }
-//        println("I have selected $result as the next node. It has the following neighbours: ${neighboursOf(result).joinToString(", ")}")
         return result
     }
 
@@ -172,14 +157,10 @@ fun main() {
     val day6 = Day6()
 
     println(
-        "Part 1: ${
-            day6.part1()
-        }"
+        "Part 1: ${day6.part1()}"
     )
 
     println(
-        "Part 2: ${
-            day6.part2()
-        }"
+        "Part 2: ${day6.part2()}"
     )
 }
