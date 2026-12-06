@@ -96,7 +96,6 @@ class Day5() {
                     queue.addLast(newValue to newSequence)
                     if (newValue < 10000) {
                         total += newValue
-                    } else {
                     }
                 }
             }
@@ -141,6 +140,14 @@ fun <T> List<T>.combinationsWithReplacement(k: Int): Sequence<List<T>> = sequenc
     }
 
     generate(0, k, emptyList())
+}
+
+private fun String.sayHello() {
+    println("Hello, $this!")
+}
+
+fun something() {
+    "Karel".sayHello()
 }
 
 fun <T> List<T>.tuples(k: Int): Sequence<List<T>> = sequence {

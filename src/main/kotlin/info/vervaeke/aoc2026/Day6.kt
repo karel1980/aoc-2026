@@ -67,19 +67,16 @@ data class World(val connections: List<Pair<Int, Int>>) {
         val nodeCount = nodeIds.size
         val sideLength = sqrt(nodeCount.toDouble()).toInt()
 
-        // start at the corner
+        // start at any corner
         val result = mutableListOf(cornerNodes.first())
         val remaining = nodeIds.filter { it != result.first() }.toMutableList()
 
         while (remaining.isNotEmpty()) {
             val nextNode = determineNextNodeId(sideLength, result, remaining)
             result.add(nextNode)
-//            result.chunked(sideLength)
-//                .forEach { println(it.joinToString("   ")) }
             remaining.remove(nextNode)
         }
 
-        // convert result to a square list of lists
         return Grid(result.chunked(sideLength))
     }
 
