@@ -7,16 +7,46 @@ data class Coord(val row: Int, val col: Int) {
     operator fun minus(other: Coord) = Coord(row - other.row, col - other.col)
 }
 
-data class Grid(val grid: List<List<Int>>) {
+data class Grid(val rows: List<List<Int>>) {
     fun coordinatesOf(nodeId: Int): Coord {
-        val row = grid.indexOfFirst { it.contains(nodeId) }
-        val col = grid[row].indexOf(nodeId)
+        val row = rows.indexOfFirst { it.contains(nodeId) }
+        val col = rows[row].indexOf(nodeId)
         return Coord(row, col)
     }
 
-    val center = grid[grid.size / 2][grid[0].size / 2]
+    val center = rows[rows.size / 2][rows[0].size / 2]
 
-    fun mirrorHorizontal() = Grid(grid.map { it.reversed() })
+    fun mirrorHorizontal() = Grid(rows.map { it.reversed() })
+
+    fun rotate() = Grid(
+        rows[0].indices.map { c ->
+            rows.indices.reversed().map { r ->
+                rows[r][c]
+            }
+        }
+    )
+
+    fun allOrientations(): List<Grid> {
+        return listOf(
+            this,
+            this.rotate(),
+            this.rotate().rotate(),
+            this.rotate().rotate().rotate(),
+            this.mirrorHorizontal(),
+            this.mirrorHorizontal().rotate(),
+            this.mirrorHorizontal().rotate().rotate(),
+            this.mirrorHorizontal().rotate().rotate().rotate(),
+        )
+    }
+
+    fun isCorrectlyOriented(): Boolean {
+        val offset = this.offset
+
+        return Coord(29, 59) == offset + coordinatesOf(2)
+                && Coord(56, 35) == offset + coordinatesOf(3)
+    }
+
+    val offset = Coord(47, 30) - coordinatesOf(1)
 }
 
 data class World(val connections: List<Pair<Int, Int>>) {
@@ -120,17 +150,11 @@ class Day6(inputResource: String = "inputs/day6.input") {
     fun part1() = world.grid.center
 
     fun part2(): Coord {
-        val correctGrid = world.grid.mirrorHorizontal()
-        val node1Target = Coord(47, 30)
-        val node1Coords = correctGrid.coordinatesOf(1)
-
-        val offset = node1Target - node1Coords
-
-        println("coordinates of 1: ${offset + correctGrid.coordinatesOf(1)}")
-        println("coordinates of 2: ${offset + correctGrid.coordinatesOf(2)}")
-        println("coordinates of 3: ${offset + correctGrid.coordinatesOf(3)}")
-
-        return offset + correctGrid.coordinatesOf(2026)
+        return world.grid.allOrientations().first {
+            it.isCorrectlyOriented()
+        }.let {
+            it.offset + it.coordinatesOf(2026)
+        }
     }
 
     fun getConnections(input: List<String>): List<Pair<Int, Int>> {

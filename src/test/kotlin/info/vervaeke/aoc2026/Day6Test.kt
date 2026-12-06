@@ -1,7 +1,6 @@
 package info.vervaeke.aoc2026
 
 import org.assertj.core.api.Assertions.assertThat
-import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Disabled
 import org.junit.jupiter.api.Test
 
@@ -36,29 +35,28 @@ class Day6Test {
 
     @Test
     fun grid() {
-        assertThat(day6.world.grid).hasSize(3)
-        assertThat(day6.world.grid.map { it.size }).isEqualTo(listOf(3, 3, 3))
-        day6.world.grid.forEach { row ->
+        assertThat(day6.world.grid.rows).hasSize(3)
+        assertThat(day6.world.grid.rows.map { it.size }).isEqualTo(listOf(3, 3, 3))
+        day6.world.grid.rows.forEach { row ->
             println(row.joinToString(" "))
         }
-        assertThat(day6.world.grid[1][1]).isEqualTo(6)
+        assertThat(day6.world.grid.rows[1][1]).isEqualTo(6)
     }
 
     @Test
     fun center() {
-        assertThat(day6.world.center).isEqualTo(6)
+        assertThat(day6.world.grid.center).isEqualTo(6)
     }
 
-    @Disabled("not yet implemented")
     @Test
     fun part1() {
-        assertEquals(0, day6.part1())
+        assertThat(day6.part1()).isEqualTo(6)
     }
 
-    @Disabled("not yet implemented")
+    @Disabled("Doesn't work with the test input because the coordinates hardcoded are specific to the real input")
     @Test
     fun part2() {
-        assertEquals(0, day6.part2())
+        assertThat(day6.part2()).isEqualTo(Coord(2,2))
     }
 
 }
