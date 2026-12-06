@@ -86,17 +86,6 @@ class Day5Test {
         }
     }
 
-    @Disabled("part 2 not implemented yet")
-    @Test
-    fun part1() {
-        assertEquals(133, day5.part1())
-    }
-
-    @Disabled("part 2 not implemented yet")
-    @Test
-    fun part2() {
-        assertEquals(204, day5.part2())
-    }
 }
 
 
