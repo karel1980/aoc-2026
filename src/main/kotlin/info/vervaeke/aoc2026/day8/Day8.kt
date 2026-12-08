@@ -2,18 +2,21 @@ package info.vervaeke.aoc2026.day8
 
 import kotlin.math.sqrt
 
-data class Day8Problem(val seed: String, val start: Int, val length: Int) {
+data class Day8Problem(val seed: String, val start: Long, val length: Long) {
     val end = start + length
 
     fun part1(): String {
         return (start until start + length).joinToString("") { charAt(it) }
     }
-
-    fun charAt(position: Int): String {
-        return seed[getOriginalPosition(position - 1)].toString()
+    fun part2(): String {
+        return copy(start = start + 100000000000000L).part1()
     }
 
-    fun getOriginalPosition(position: Int): Int {
+    fun charAt(position: Long): String {
+        return seed[getOriginalPosition(position - 1).toInt()].toString()
+    }
+
+    fun getOriginalPosition(position: Long): Long {
         var p = position
         while (p >= seed.length) {
             p = getPreviousPosition(p)
@@ -22,7 +25,7 @@ data class Day8Problem(val seed: String, val start: Int, val length: Int) {
         return p
     }
 
-    fun getPreviousPosition(p: Int): Int {
+    fun getPreviousPosition(p: Long): Long {
         if (p < seed.length) {
             throw IllegalArgumentException("Position $p is already in the seed range")
         }
@@ -49,21 +52,21 @@ data class Day8Problem(val seed: String, val start: Int, val length: Int) {
         return relativePositionInStepRange
     }
 
-    fun stepNumber(position: Int) = inverseSumOfDigits(position - seed.length)
+    fun stepNumber(position: Long) = inverseSumOfDigits(position - seed.length)
 
 
-    fun sumOfDigits(n: Int): Int {
+    fun sumOfDigits(n: Long): Long {
         return n * (n + 1) / 2
     }
 
-    fun inverseSumOfDigits(sum: Int): Int {
-        return ((sqrt(1.0 + 8.0 * sum) - 1) / 2).toInt()
+    fun inverseSumOfDigits(sum: Long): Long {
+        return ((sqrt(1.0 + 8.0 * sum) - 1) / 2).toLong()
     }
 }
 
 fun main() {
     val day8 = Day8Problem("grbnkwpq", 1349, 16)
-//    val day8 = Day8Problem("grbnkwpq", 1349L + 100000000000000L, 16)
 
     println("Part 1: ${day8.part1()}")
+    println("Part 2: ${day8.part2()}")
 }
