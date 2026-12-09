@@ -1,8 +1,8 @@
 package info.vervaeke.aoc2026.day9
 
 import info.vervaeke.aoc2026.readLines
+import info.vervaeke.aoc2026.day9.Direction.*
 import java.nio.charset.StandardCharsets
-import kotlin.math.abs
 
 fun part1(grid: Grid): Long {
     grid.populate()
@@ -21,24 +21,26 @@ fun part2Again(grid: Grid): Long {
 }
 
 data class Coord(val row: Int, val col: Int) {
-    val reversed
-        get() = Coord(-row, -col)
+    fun move(direction: Direction) = Coord(row + direction.rowOffset, col + direction.colOffset)
 
-    operator fun plus(other: Coord) = Coord(row + other.row, col + other.col)
-    operator fun minus(other: Coord) = Coord(row - other.row, col - other.col)
-    fun l1Distance(other: Coord): Int {
-        return abs(row - other.row) + abs(col - other.col)
-    }
+    fun directionTo(other: Coord): Direction? = Direction.entries.firstOrNull { move(it) == other }
 }
 
-val UP = Coord(-1, 0)
-val DOWN = Coord(1, 0)
-val LEFT = Coord(0, -1)
-val RIGHT = Coord(0, 1)
+enum class Direction(val rowOffset: Int, val colOffset: Int) {
+    UP(-1, 0), DOWN(1, 0), LEFT(0, -1), RIGHT(0, 1);
 
-val directions = setOf(UP, DOWN, LEFT, RIGHT)
+    val opposite: Direction
+        get() = when (this) {
+            UP -> DOWN
+            DOWN -> UP
+            LEFT -> RIGHT
+            RIGHT -> LEFT
+        }
+}
 
-enum class Symbol(val value: Char, val links: Set<Coord>, val baseScore: Int) {
+val directions = Direction.entries.toSet()
+
+enum class Symbol(val value: Char, val links: Set<Direction>, val baseScore: Int) {
     DOWN_LEFT('7', setOf(DOWN, LEFT), 7),
     DOWN_RIGHT('F', setOf(DOWN, RIGHT), 5),
     UP_LEFT('J', setOf(UP, LEFT), 13),
@@ -53,7 +55,7 @@ enum class Symbol(val value: Char, val links: Set<Coord>, val baseScore: Int) {
                 ?: if (char == '.') null else throw IllegalArgumentException("Unknown symbol: $char")
         }
 
-        fun of(links: Set<Coord>): Symbol {
+        fun of(links: Set<Direction>): Symbol {
             return entries.find { it.links == links }
                 ?: throw IllegalArgumentException("Unknown links: $links")
         }
@@ -103,12 +105,12 @@ data class Grid(val symbols: List<MutableList<Symbol?>>) {
 
     fun populate(coord: Coord): Boolean {
         val certain = directions
-            .filter { isInBounds(coord + it) } // in bounds
-            .filter { it.reversed in (get(coord + it)?.links ?: emptySet()) } // known connection
+            .filter { isInBounds(coord.move(it)) } // in bounds
+            .filter { it.opposite in (get(coord.move(it))?.links ?: emptySet()) } // known connection
 
         val available = directions
-            .filter { isInBounds(coord + it) } // in bounds
-            .filter { get(coord + it) == null } // unknown connection
+            .filter { isInBounds(coord.move(it)) } // in bounds
+            .filter { get(coord.move(it)) == null } // unknown connection
 
         if (certain.size == 2) {
             set(coord, Symbol.of(certain.toSet()))
@@ -123,8 +125,8 @@ data class Grid(val symbols: List<MutableList<Symbol?>>) {
         return false
     }
 
-    fun canConnect(source: Coord, direction: Coord): Boolean {
-        val target = Coord(source.row + direction.row, source.col + direction.col)
+    fun canConnect(source: Coord, direction: Direction): Boolean {
+        val target = source.move(direction)
 
         if (target.row !in 0 until rows || target.col !in 0 until cols) {
             return false
@@ -132,12 +134,12 @@ data class Grid(val symbols: List<MutableList<Symbol?>>) {
 
         val sourceLinks = get(source)?.links ?: directions
         val targetLinks = get(target)?.links ?: directions
-        return direction in sourceLinks && direction.reversed in targetLinks
+        return direction in sourceLinks && direction.opposite in targetLinks
     }
 
     fun neighbours(coord: Coord): List<Coord> {
         return listOf(RIGHT, UP, LEFT, DOWN)
-            .map { Coord(coord.row + it.row, coord.col + it.col) }
+            .map { coord.move(it) }
             .filter { isInBounds(it) }
     }
 
@@ -181,7 +183,10 @@ data class Grid(val symbols: List<MutableList<Symbol?>>) {
         val coordsAndSymbols: List<Pair<Coord, Symbol>> = result.mapIndexed { index: Int, current: Coord ->
             val previous: Coord = result[(index - 1 + result.size) % result.size]
             val next: Coord = result[(index + 1) % result.size]
-            current to Symbol.of(setOf(previous - current, next - current))
+            current to Symbol.of(setOf(
+                requireNotNull(current.directionTo(previous)),
+                requireNotNull(current.directionTo(next)),
+            ))
         }
 
         coordsAndSymbols.forEach { (coord, symbol) -> set(coord, symbol) }
@@ -210,7 +215,8 @@ data class Grid(val symbols: List<MutableList<Symbol?>>) {
         val last = path.last()
 
         if (path.size >= targetLength) {
-            if (last.l1Distance(path.first()) == 1 && canConnect(last, path.first() - last)) {
+            val direction = last.directionTo(path.first())
+            if (direction != null && canConnect(last, direction)) {
                 return path
             }
             return null
@@ -243,7 +249,7 @@ data class Grid(val symbols: List<MutableList<Symbol?>>) {
                 // not blocked
                 .filter { get(it) != Symbol.BLOCKED }
                 // can connect to last
-                .filter { canConnect(last, it - last) }
+                .filter { canConnect(last, checkNotNull(last.directionTo(it))) }
                 .forEach { next ->
                     path.add(next)
                     visited.add(next)
@@ -301,11 +307,11 @@ data class Grid(val symbols: List<MutableList<Symbol?>>) {
 
     private fun checkForcedNext(path: List<Coord>, visited: Set<Coord>): Coord? {
         val head = path.last()
-        directions.filter { isInBounds(head + it) }
+        directions.filter { isInBounds(head.move(it)) }
             .forEach { dir ->
-                val candidate = head + dir
+                val candidate = head.move(dir)
                 val n: Symbol? = get(candidate)
-                if (n != null && candidate !in visited && dir.reversed in n.links && canConnect(head, dir)) {
+                if (n != null && candidate !in visited && dir.opposite in n.links && canConnect(head, dir)) {
                     return candidate
                 }
             }
@@ -326,7 +332,7 @@ data class Grid(val symbols: List<MutableList<Symbol?>>) {
         val edges = nodes.associateWith { node ->
             neighbours(node)
                 .filter { get(it) != Symbol.BLOCKED }
-                .filter { canConnect(node, it - node) }
+                .filter { canConnect(node, checkNotNull(node.directionTo(it))) }
                 .toMutableList()
         }
         return Graph(nodes, edges)

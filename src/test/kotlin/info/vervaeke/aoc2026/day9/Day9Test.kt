@@ -6,6 +6,17 @@ import org.junit.jupiter.api.Test
 class Day9Test {
 
     @Test
+    fun `direction between coordinates requires an adjacent cell`() {
+        val point = Coord(2, 3)
+
+        assertThat(point.directionTo(Coord(1, 3))).isEqualTo(Direction.UP)
+        assertThat(point.directionTo(Coord(2, 4))).isEqualTo(Direction.RIGHT)
+        assertThat(point.directionTo(Coord(2, 3))).isNull()
+        assertThat(point.directionTo(Coord(3, 4))).isNull()
+        assertThat(point.directionTo(Coord(4, 3))).isNull()
+    }
+
+    @Test
     fun `dfs can revisit a cell after backtracking`() {
         val grid = readGrid(listOf("....", "....", "##.."))
 
@@ -18,7 +29,7 @@ class Day9Test {
     fun `unknown destination must be reachable from the source`() {
         val grid = readGrid(listOf("7."))
 
-        assertThat(grid.canConnect(Coord(0, 0), RIGHT)).isFalse()
+        assertThat(grid.canConnect(Coord(0, 0), Direction.RIGHT)).isFalse()
     }
 
     @Test
@@ -37,7 +48,10 @@ class Day9Test {
 
     @Test
     fun `prunes disconnected regions even when every cell has two neighbours`() {
-        val grid = readGrid(listOf("..#..", "..#.."))
+        val grid = readGrid("""
+            ..#..
+            ..#..
+        """.trimIndent().lines())
 
         assertThat(grid.dfs(mutableListOf(Coord(0, 0)), 8)).isNull()
         assertThat(grid.maxDepth).isZero()
@@ -186,7 +200,7 @@ class Day9Test {
         """.trimIndent().lines()
         )
 
-        assertThat(grid.canConnect(Coord(4, 9), LEFT))
+        assertThat(grid.canConnect(Coord(4, 9), Direction.LEFT))
             .isEqualTo(true)
     }
 
