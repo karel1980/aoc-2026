@@ -32,14 +32,6 @@ val RIGHT = Coord(0, 1)
 
 val directions = setOf(UP, DOWN, LEFT, RIGHT)
 
-/*
-| takes 2 microseconds to print.
-- takes 3 microseconds to print.
-F takes 5 microseconds to print.
-7 takes 7 microseconds to print.
-L takes 11 microseconds to print.
-J takes 13 microseconds to print.
- */
 enum class Symbol(val value: Char, val links: Set<Coord>, val baseScore: Int) {
     DOWN_LEFT('7', setOf(DOWN, LEFT), 7),
     DOWN_RIGHT('F', setOf(DOWN, RIGHT), 5),
