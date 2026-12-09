@@ -1,0 +1,182 @@
+package info.vervaeke.aoc2026.day9
+
+import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.Test
+
+class Day9Test(val grid: () -> Unit) {
+
+    @Test
+    fun upperLeft() {
+        val grid = readGrid(
+            """
+            ...#..
+            ......
+            F...F.
+            L..7..
+            ......
+            ...#..
+        """.trimIndent().lines()
+        )
+
+        grid.populate(Coord(0, 0))
+
+        assertThat(grid.toString()).isEqualTo(
+            """
+            F..#..
+            ......
+            F...F.
+            L..7..
+            ......
+            ...#..
+        """.trimIndent()
+        )
+    }
+
+    @Test
+    fun populateSingle() {
+        val grid = readGrid(
+            """
+            ...#..
+            ......
+            F...F.
+            L..7..
+            ......
+            ...#..
+        """.trimIndent().lines()
+        )
+
+        grid.populate(Coord(0, 0))
+        grid.populate(Coord(0, 2))
+        grid.populate(Coord(0, 4))
+        grid.populate(Coord(0, 5))
+
+        assertThat(grid.toString()).isEqualTo(
+            """
+            F.7#F7
+            ......
+            F...F.
+            L..7..
+            ......
+            ...#..
+        """.trimIndent()
+        )
+    }
+
+    @Test
+    fun testPart1() {
+        val grid = readGrid("examples/day9.example")
+
+        part1(grid)
+        grid.populate()
+
+        assertThat(grid.toString()).isEqualTo(
+            """
+                F7F-.....7
+                |||F..|L..
+                ..||FJL-..
+                ...LJF-..J
+                L..7#L..-7
+                F..JF-.F7|
+                |F7#L..|||
+                |||F...JLJ
+                ||||..---7
+                LJLJL----J
+            """.trimIndent()
+        )
+    }
+
+    @Test
+    fun bug1() {
+        val grid = readGrid(
+            """
+            F..-FF...7
+            .|.FF.|L.7
+            .7|....-..
+            LF.L.F-F.J
+            LF.7#..7-.
+            FFL..-.-.|
+            .77#LF||.7
+            |F.-FF...7
+            F.||F.-|-.
+            ..-.-L.-.J
+        """.trimIndent().lines()
+        )
+
+        assertThat(grid.canConnect(Coord(4, 9), LEFT))
+            .isEqualTo(true)
+    }
+
+
+    @Test
+    fun populateSingleAgain() {
+        val grid = readGrid(
+            """
+            F..-FF...7
+            .|.FF.|L.7
+            .7|....-..
+            LF.L.F-F.J
+            LF.7#..7-.
+            FFL..-.-.|
+            .77#LF||.7
+            |F.-FF...7
+            F.||F.-|-.
+            ..-.-L.-.J
+        """.trimIndent().lines()
+        )
+
+        grid.populate(Coord(1, 0))
+
+        assertThat(grid.toString())
+            .isEqualTo(
+                """
+            F..-FF...7
+            ||.FF.|L.7
+            .7|....-..
+            LF.L.F-F.J
+            LF.7#..7-.
+            FFL..-.-.|
+            .77#LF||.7
+            |F.-FF...7
+            F.||F.-|-.
+            ..-.-L.-.J
+        """.trimIndent()
+            )
+    }
+
+    @Test
+    fun populate3() {
+        val grid = readGrid(
+            """
+            F..-.....7
+            |||F..|L..
+            ..|....-..
+            ...L.F-..J
+            L..7#L..-7
+            F....-..7|
+            ..7#L..|..
+            |.........
+            ..||..-.-.
+            L.....-.-J
+        """.trimIndent().lines()
+        )
+
+        grid.populate(Coord(8, 0))
+
+        assertThat(grid.toString())
+            .isEqualTo(
+                """
+                F..-.....7
+                |||F..|L..
+                ..|....-..
+                ...L.F-..J
+                L..7#L..-7
+                F....-..7|
+                ..7#L..|..
+                |.........
+                |.||..-.-.
+                L.....-.-J
+            """.trimIndent()
+            )
+    }
+
+}
