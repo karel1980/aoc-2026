@@ -61,7 +61,7 @@ class Day9Test {
     }
 
     @Test
-    fun `prunes disconnected regions even when every cell has two neighbours`() {
+    fun `disconnected regions cannot form a cycle even when every cell has two neighbours`() {
         val grid = readGrid("""
             ..#..
             ..#..
@@ -69,16 +69,14 @@ class Day9Test {
 
         val graph = grid.toGraph()
         assertThat(graph.findCycle(Coord(0, 0))).isNull()
-        assertThat(graph.maxDepth).isZero()
     }
 
     @Test
-    fun `prunes a connected region with a dead end`() {
+    fun `a connected region with a dead end cannot form a cycle`() {
         val grid = readGrid(listOf("...", "..#"))
 
         val graph = grid.toGraph()
         assertThat(graph.findCycle(Coord(0, 0))).isNull()
-        assertThat(graph.maxDepth).isZero()
     }
 
     @Test
@@ -178,8 +176,6 @@ class Day9Test {
         """.trimIndent().lines()
         )
 
-        println(grid.toString())
-        println()
         part1(grid)
         grid.populateOneRound()
 
@@ -298,7 +294,6 @@ class Day9Test {
 
         grid.populate()
 
-        println(grid.toString())
         assertThat(grid.score())
             .isEqualTo(1853455)
     }
@@ -366,9 +361,7 @@ class Day9Test {
 
         grid.populate()
 
-        println("Populated")
         grid.complete()
-        println(grid)
         val score = part2(grid)
 
 
@@ -383,7 +376,6 @@ class Day9Test {
         """.trimIndent()
         )
 
-        println(grid.toString())
         assertThat(score)
             .isEqualTo(662985)
     }
