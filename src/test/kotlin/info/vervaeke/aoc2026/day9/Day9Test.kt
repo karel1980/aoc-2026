@@ -36,6 +36,22 @@ class Day9Test {
     }
 
     @Test
+    fun `prunes disconnected regions even when every cell has two neighbours`() {
+        val grid = readGrid(listOf("..#..", "..#.."))
+
+        assertThat(grid.dfs(mutableListOf(Coord(0, 0)), 8)).isNull()
+        assertThat(grid.maxDepth).isZero()
+    }
+
+    @Test
+    fun `prunes a connected region with a dead end`() {
+        val grid = readGrid(listOf("...", "..#"))
+
+        assertThat(grid.dfs(mutableListOf(Coord(0, 0)), 5)).isNull()
+        assertThat(grid.maxDepth).isZero()
+    }
+
+    @Test
     fun upperLeft() {
         val grid = readGrid(
             """

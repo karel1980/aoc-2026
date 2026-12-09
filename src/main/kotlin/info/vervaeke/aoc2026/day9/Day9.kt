@@ -190,10 +190,21 @@ data class Grid(val symbols: List<MutableList<Symbol?>>) {
     var maxDepth = 0
     val reader = System.`in`.bufferedReader(StandardCharsets.UTF_8)
 
-    fun dfs(path: MutableList<Coord>, targetLength: Int): List<Coord>? =
-        dfs(path, targetLength, path.toMutableSet())
+    fun dfs(path: MutableList<Coord>, targetLength: Int): List<Coord>? {
+        val visited = path.toMutableSet()
+        val graph = toGraph().takeIf { it.nodes.size == targetLength }
+        if (graph != null && path.size < targetLength && !remainingGraphIsValid(path, visited, graph)) {
+            return null
+        }
+        return dfs(path, targetLength, visited, graph)
+    }
 
-    private fun dfs(path: MutableList<Coord>, targetLength: Int, visited: MutableSet<Coord>): List<Coord>? {
+    private fun dfs(
+        path: MutableList<Coord>,
+        targetLength: Int,
+        visited: MutableSet<Coord>,
+        graph: Graph?,
+    ): List<Coord>? {
 //        println("DFS: ${path.size} / $targetLength")
 //        reader.readLine()
         val last = path.last()
@@ -202,6 +213,9 @@ data class Grid(val symbols: List<MutableList<Symbol?>>) {
             if (last.l1Distance(path.first()) == 1 && canConnect(last, path.first() - last)) {
                 return path
             }
+            return null
+        }
+        if (graph != null && path.size > 1 && !canStillComplete(path, visited, graph)) {
             return null
         }
         if (path.size > maxDepth) {
@@ -214,7 +228,7 @@ data class Grid(val symbols: List<MutableList<Symbol?>>) {
         if (forcedNext != null) {
             path.add(forcedNext)
             visited.add(forcedNext)
-            val result = dfs(path, targetLength, visited)
+            val result = dfs(path, targetLength, visited, graph)
             if (result != null) {
                 return result
             }
@@ -233,7 +247,7 @@ data class Grid(val symbols: List<MutableList<Symbol?>>) {
                 .forEach { next ->
                     path.add(next)
                     visited.add(next)
-                    val result = dfs(path, targetLength, visited)
+                    val result = dfs(path, targetLength, visited, graph)
                     if (result != null) {
                         return result
                     }
@@ -243,6 +257,46 @@ data class Grid(val symbols: List<MutableList<Symbol?>>) {
 
         }
         return null
+    }
+
+    private fun canStillComplete(path: List<Coord>, visited: Set<Coord>, graph: Graph): Boolean {
+        val start = path.first()
+        val head = path.last()
+        val previous = path[path.lastIndex - 1]
+        if (previous == start) return true
+
+        fun isAvailable(point: Coord) = point !in visited || point == start || point == head
+
+        val affected = graph.edges.getValue(previous).filter(::isAvailable)
+        for (point in affected) {
+            val requiredLinks = if (point == start || point == head) 1 else 2
+            if (graph.edges.getValue(point).count(::isAvailable) < requiredLinks) return false
+        }
+
+        // Removing the previous head can only disconnect the graph if it had multiple remaining neighbours.
+        return affected.size < 2 || remainingGraphIsValid(path, visited, graph)
+    }
+
+    private fun remainingGraphIsValid(path: List<Coord>, visited: Set<Coord>, graph: Graph): Boolean {
+        val start = path.first()
+        val head = path.last()
+        fun isAvailable(point: Coord) = point !in visited || point == start || point == head
+
+        val reached = mutableSetOf(head)
+        val pending = ArrayDeque<Coord>()
+        pending.addLast(head)
+        while (pending.isNotEmpty()) {
+            val point = pending.removeFirst()
+            val availableNeighbours = graph.edges.getValue(point).filter(::isAvailable)
+            val requiredLinks = if (point == start && point == head) 2
+                else if (point == start || point == head) 1 else 2
+            if (availableNeighbours.size < requiredLinks) return false
+            for (neighbour in availableNeighbours) {
+                if (reached.add(neighbour)) pending.addLast(neighbour)
+            }
+        }
+
+        return reached.size == graph.nodes.count(::isAvailable)
     }
 
     private fun checkForcedNext(path: List<Coord>, visited: Set<Coord>): Coord? {
