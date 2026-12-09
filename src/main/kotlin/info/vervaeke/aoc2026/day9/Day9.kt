@@ -2,13 +2,11 @@ package info.vervaeke.aoc2026.day9
 
 import info.vervaeke.aoc2026.readLines
 
-fun part1(grid: Grid) {
-    grid.print()
-
+fun part1(grid: Grid): Long {
     grid.populate()
-
     println()
     grid.print()
+    return grid.score()
 }
 
 data class Coord(val row: Int, val col: Int) {
@@ -26,14 +24,22 @@ val RIGHT = Coord(0, 1)
 
 val directions = setOf(UP, DOWN, LEFT, RIGHT)
 
-enum class Symbol(val value: Char, val links: Set<Coord>) {
-    DOWN_LEFT('7', setOf(DOWN, LEFT)),
-    DOWN_RIGHT('F', setOf(DOWN, RIGHT)),
-    UP_LEFT('J', setOf(UP, LEFT)),
-    UP_RIGHT('L', setOf(UP, RIGHT)),
-    HORIZONTAL('-', setOf(LEFT, RIGHT)),
-    VERTICAL('|', setOf(UP, DOWN)),
-    BLOCKED('#', setOf(UP, DOWN));
+/*
+| takes 2 microseconds to print.
+- takes 3 microseconds to print.
+F takes 5 microseconds to print.
+7 takes 7 microseconds to print.
+L takes 11 microseconds to print.
+J takes 13 microseconds to print.
+ */
+enum class Symbol(val value: Char, val links: Set<Coord>, val baseScore: Int) {
+    DOWN_LEFT('7', setOf(DOWN, LEFT), 7),
+    DOWN_RIGHT('F', setOf(DOWN, RIGHT), 5),
+    UP_LEFT('J', setOf(UP, LEFT), 13),
+    UP_RIGHT('L', setOf(UP, RIGHT), 11),
+    HORIZONTAL('-', setOf(LEFT, RIGHT), 3),
+    VERTICAL('|', setOf(UP, DOWN), 2),
+    BLOCKED('#', emptySet(), 0);
 
     companion object {
         fun of(char: Char): Symbol? {
@@ -50,6 +56,8 @@ enum class Symbol(val value: Char, val links: Set<Coord>) {
 }
 
 data class Grid(val symbols: List<MutableList<Symbol?>>) {
+    val original
+        get() = Grid(symbols.map { row -> row.toMutableList() })
     val rows = symbols.size
     val cols = symbols[0].size
 
@@ -77,7 +85,7 @@ data class Grid(val symbols: List<MutableList<Symbol?>>) {
         coords
             .filter { get(it) == null }
             .forEach { coord ->
-                populate(coord)
+                updated = populate(coord) || updated
             }
         return updated
     }
@@ -138,6 +146,22 @@ data class Grid(val symbols: List<MutableList<Symbol?>>) {
         }
     }
 
+    fun score(): Long {
+        val orig = original
+        var result = 0L
+        orig.coords.filter {
+            orig[it] != null
+        }.forEach {
+            result += scorePosition(it)
+        }
+        return result
+    }
+
+    fun scorePosition(coord: Coord): Int {
+        val symbol = get(coord) ?: return 0
+        val printTime = (coord.row + 1) + (coord.col * 1000)
+        return symbol.baseScore * printTime
+    }
 
 }
 
@@ -148,5 +172,7 @@ fun readGrid(lines: List<String>) = Grid(
         .map { line -> line.map { Symbol.of(it) }.toMutableList() })
 
 fun main() {
-    part1(readGrid("inputs/day9.input"))
+    val grid = readGrid("inputs/day9.input")
+
+    println("Part 1: ${part1(grid)}")
 }

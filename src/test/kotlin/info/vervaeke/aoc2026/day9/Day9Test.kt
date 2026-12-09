@@ -76,6 +76,41 @@ class Day9Test {
             """.trimIndent()
         )
     }
+    @Test
+    fun populateOneRound() {
+        val grid = readGrid("""
+            ..........
+            .|.F..|...
+            ..|....-..
+            ...L.F-..J
+            L...#...-.
+            .....-...|
+            ..7#L..|..
+            |.........
+            ..||..-.-.
+            ..........
+        """.trimIndent().lines())
+
+        println(grid.toString())
+        println()
+        part1(grid)
+        grid.populateOneRound()
+
+        assertThat(grid.toString()).isEqualTo(
+            """
+                F7F-.....7
+                |||F..|L..
+                ..||FJL-..
+                ...LJF-..J
+                L..7#L..-7
+                F..JF-.F7|
+                |F7#L..|||
+                |||F...JLJ
+                ||||..---7
+                LJLJL----J
+            """.trimIndent()
+        )
+    }
 
     @Test
     fun bug1() {
@@ -159,6 +194,17 @@ class Day9Test {
                 |.||..-.-.
                 L.....-.-J
             """.trimIndent())
+    }
+
+    @Test
+    fun scoring() {
+        val grid = readGrid("examples/day9.example")
+
+        grid.populate()
+
+        println(grid.toString())
+        assertThat(grid.score())
+            .isEqualTo(1853455)
     }
 
 }
