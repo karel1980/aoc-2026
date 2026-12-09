@@ -1,11 +1,16 @@
 package info.vervaeke.aoc2026.day9
 
 import info.vervaeke.aoc2026.readLines
+import kotlin.math.abs
 
 fun part1(grid: Grid): Long {
     grid.populate()
-    println()
-    grid.print()
+    return grid.score()
+}
+
+fun part2(grid: Grid): Long {
+    grid.populate()
+    grid.complete()
     return grid.score()
 }
 
@@ -15,6 +20,9 @@ data class Coord(val row: Int, val col: Int) {
 
     operator fun plus(other: Coord) = Coord(row + other.row, col + other.col)
     operator fun minus(other: Coord) = Coord(row - other.row, col - other.col)
+    fun l1Distance(other: Coord): Int {
+        return abs(row - other.row) + abs(col - other.col)
+    }
 }
 
 val UP = Coord(-1, 0)
@@ -56,8 +64,7 @@ enum class Symbol(val value: Char, val links: Set<Coord>, val baseScore: Int) {
 }
 
 data class Grid(val symbols: List<MutableList<Symbol?>>) {
-    val original
-        get() = Grid(symbols.map { row -> row.toMutableList() })
+    val originalSymbols = symbols.map { it.toMutableList() }
     val rows = symbols.size
     val cols = symbols[0].size
 
@@ -131,13 +138,14 @@ data class Grid(val symbols: List<MutableList<Symbol?>>) {
     fun neighbours(coord: Coord): List<Coord> {
         return listOf(UP, DOWN, LEFT, RIGHT)
             .map { Coord(coord.row + it.row, coord.col + it.col) }
-            .filter { it.row in 0 until rows && it.col in 0 until cols }
+            .filter { it in coords }
     }
 
     fun print() {
         symbols.forEach { row ->
             println(row.joinToString("") { it?.value?.toString() ?: "." })
         }
+        println()
     }
 
     override fun toString(): String {
@@ -147,20 +155,71 @@ data class Grid(val symbols: List<MutableList<Symbol?>>) {
     }
 
     fun score(): Long {
-        val orig = original
-        var result = 0L
-        orig.coords.filter {
-            orig[it] != null
-        }.forEach {
-            result += scorePosition(it)
-        }
-        return result
+        return score(
+            coords
+                .filter { get(it) != null }
+                .map { it to get(it)!! }
+        )
     }
 
-    fun scorePosition(coord: Coord): Int {
-        val symbol = get(coord) ?: return 0
+    fun score(pairs: List<Pair<Coord, Symbol>>) = pairs.fold(0L) { acc, (coord, symbol) ->
+        acc + scoreSymbolAtPosition(coord, symbol)
+    }
+
+    fun scoreSymbolAtPosition(coord: Coord, symbol: Symbol): Long {
         val printTime = (coord.row + 1) + (coord.col * 1000)
-        return symbol.baseScore * printTime
+        return 1L * symbol.baseScore * printTime
+    }
+
+    fun complete() {
+        val start = Coord(0, 0)
+        val targetLength = coords.count { get(it) != Symbol.BLOCKED }
+        println("target length = $targetLength")
+        val result: List<Coord> = dfs(mutableListOf(start), targetLength)!!
+
+        println("targetLength = ${result.size}")
+        val coordsAndSymbols: List<Pair<Coord, Symbol>> = result.mapIndexed { index: Int, current: Coord ->
+            val previous: Coord = result[(index - 1 + result.size) % result.size]
+            val next: Coord = result[(index + 1) % result.size]
+            current to Symbol.of(setOf(previous - current, next - current))
+        }
+
+        coordsAndSymbols.forEach { (coord, symbol) -> set(coord, symbol) }
+    }
+
+    var maxDepth = 0
+
+    fun dfs(path: MutableList<Coord>, targetLength: Int): List<Coord>? {
+        val last = path.last()
+
+        if (path.size >= targetLength) {
+            if (last.l1Distance(path.first()) == 1) {
+                return path
+            }
+            return null
+        }
+        if (path.size > maxDepth) {
+            maxDepth = path.size
+            println("Max depth: $maxDepth")
+        }
+        // neighbours, not out of bounds
+        neighbours(last)
+            // not already in path
+            .filter { it !in path }
+            // not blocked
+            .filter { get(it) != Symbol.BLOCKED }
+            // can connect to last
+            .filter { canConnect(last, it - last) }
+            .forEach { next ->
+                path.add(next)
+                val result = dfs(path, targetLength)
+                if (result != null) {
+                    return result
+                }
+                path.removeLast()
+            }
+
+        return null
     }
 
 }
@@ -175,4 +234,6 @@ fun main() {
     val grid = readGrid("inputs/day9.input")
 
     println("Part 1: ${part1(grid)}")
+
+    println("Part 2: ${part2(grid)}")
 }
