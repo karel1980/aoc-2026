@@ -6,6 +6,36 @@ import org.junit.jupiter.api.Test
 class Day9Test {
 
     @Test
+    fun `dfs can revisit a cell after backtracking`() {
+        val grid = readGrid(listOf("....", "....", "##.."))
+
+        val result = grid.dfs(mutableListOf(Coord(0, 0)), 10)
+
+        assertThat(result).hasSize(10).doesNotHaveDuplicates()
+    }
+
+    @Test
+    fun `unknown destination must be reachable from the source`() {
+        val grid = readGrid(listOf("7."))
+
+        assertThat(grid.canConnect(Coord(0, 0), RIGHT)).isFalse()
+    }
+
+    @Test
+    fun `forced move must be allowed by the current symbol`() {
+        val grid = readGrid(listOf("..", "JJ"))
+
+        assertThat(grid.dfs(mutableListOf(Coord(0, 0)), 4)).isNull()
+    }
+
+    @Test
+    fun `loop endpoints must connect to each other`() {
+        val grid = readGrid(listOf("F7", "FJ"))
+
+        assertThat(grid.dfs(mutableListOf(Coord(0, 0)), 4)).isNull()
+    }
+
+    @Test
     fun upperLeft() {
         val grid = readGrid(
             """

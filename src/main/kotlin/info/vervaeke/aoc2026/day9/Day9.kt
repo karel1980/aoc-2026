@@ -82,6 +82,8 @@ data class Grid(val symbols: List<MutableList<Symbol?>>) {
         symbols[row][col] = value
     }
 
+    private fun isInBounds(coord: Coord) = coord.row in 0 until rows && coord.col in 0 until cols
+
     fun populate() {
         var updated = true
         while (updated) {
@@ -101,11 +103,11 @@ data class Grid(val symbols: List<MutableList<Symbol?>>) {
 
     fun populate(coord: Coord): Boolean {
         val certain = directions
-            .filter { (coord + it) in coords } // in bounds
+            .filter { isInBounds(coord + it) } // in bounds
             .filter { it.reversed in (get(coord + it)?.links ?: emptySet()) } // known connection
 
         val available = directions
-            .filter { (coord + it) in coords } // in bounds
+            .filter { isInBounds(coord + it) } // in bounds
             .filter { get(coord + it) == null } // unknown connection
 
         if (certain.size == 2) {
@@ -128,20 +130,15 @@ data class Grid(val symbols: List<MutableList<Symbol?>>) {
             return false
         }
 
-        if (get(target) == null) {
-            return true
-        }
-
-        val targetLinks = (get(target)?.links ?: directions).map { target + it }
-        val sourceLinks = (get(source)?.links ?: directions).map { source + it }
-
-        return target in sourceLinks && source in targetLinks
+        val sourceLinks = get(source)?.links ?: directions
+        val targetLinks = get(target)?.links ?: directions
+        return direction in sourceLinks && direction.reversed in targetLinks
     }
 
     fun neighbours(coord: Coord): List<Coord> {
         return listOf(RIGHT, UP, LEFT, DOWN)
             .map { Coord(coord.row + it.row, coord.col + it.col) }
-            .filter { it in coords }
+            .filter { isInBounds(it) }
     }
 
     fun print() {
@@ -193,13 +190,16 @@ data class Grid(val symbols: List<MutableList<Symbol?>>) {
     var maxDepth = 0
     val reader = System.`in`.bufferedReader(StandardCharsets.UTF_8)
 
-    fun dfs(path: MutableList<Coord>, targetLength: Int): List<Coord>? {
+    fun dfs(path: MutableList<Coord>, targetLength: Int): List<Coord>? =
+        dfs(path, targetLength, path.toMutableSet())
+
+    private fun dfs(path: MutableList<Coord>, targetLength: Int, visited: MutableSet<Coord>): List<Coord>? {
 //        println("DFS: ${path.size} / $targetLength")
 //        reader.readLine()
         val last = path.last()
 
-        if (path.size == targetLength) {
-            if (last.l1Distance(path.first()) == 1) {
+        if (path.size >= targetLength) {
+            if (last.l1Distance(path.first()) == 1 && canConnect(last, path.first() - last)) {
                 return path
             }
             return null
@@ -210,44 +210,48 @@ data class Grid(val symbols: List<MutableList<Symbol?>>) {
             println("Max depth: $maxDepth")
         }
 
-        val forcedNext = checkForcedNext(path)
+        val forcedNext = checkForcedNext(path, visited)
         if (forcedNext != null) {
             path.add(forcedNext)
-            val result = dfs(path, targetLength + 1)
+            visited.add(forcedNext)
+            val result = dfs(path, targetLength, visited)
             if (result != null) {
                 return result
             }
-            path.remove(forcedNext)
+            path.removeLast()
+            visited.remove(forcedNext)
         } else {
 
             // neighbours, not out of bounds
             neighbours(last)
                 // not already in path
-                .filter { it !in path }
+                .filter { it !in visited }
                 // not blocked
                 .filter { get(it) != Symbol.BLOCKED }
                 // can connect to last
                 .filter { canConnect(last, it - last) }
                 .forEach { next ->
                     path.add(next)
-                    val result = dfs(path, targetLength)
+                    visited.add(next)
+                    val result = dfs(path, targetLength, visited)
                     if (result != null) {
                         return result
                     }
                     path.removeLast()
+                    visited.remove(next)
                 }
 
         }
         return null
     }
 
-    private fun checkForcedNext(path: List<Coord>): Coord? {
+    private fun checkForcedNext(path: List<Coord>, visited: Set<Coord>): Coord? {
         val head = path.last()
-        directions.filter { head + it in coords }
+        directions.filter { isInBounds(head + it) }
             .forEach { dir ->
                 val candidate = head + dir
                 val n: Symbol? = get(candidate)
-                if (n != null && dir.reversed in n.links) {
+                if (n != null && candidate !in visited && dir.reversed in n.links && canConnect(head, dir)) {
                     return candidate
                 }
             }
