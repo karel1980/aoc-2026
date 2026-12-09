@@ -288,7 +288,27 @@ class Day9Test {
             ...#..
         """.trimIndent().lines())
 
-        assertThat(part2(grid))
+        grid.populate()
+
+        println("Populated")
+        grid.complete()
+        println(grid)
+        val score = part2(grid)
+
+
+        assertThat(grid.toString()).isEqualTo(
+        """
+            F-7#F7
+            L7|FJ|
+            FJLJFJ
+            L7F7L7
+            FJ|L7|
+            L-J#LJ
+        """.trimIndent()
+        )
+
+        println(grid.toString())
+        assertThat(score)
             .isEqualTo(662985)
     }
 

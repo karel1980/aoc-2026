@@ -17,3 +17,10 @@ dependencies {
 tasks.test {
     useJUnitPlatform()
 }
+
+tasks.register<JavaExec>("runDay9") {
+    classpath = sourceSets.main.get().runtimeClasspath
+    mainClass = "info.vervaeke.aoc2026.day9.Day9Kt"
+    standardInput = System.`in`
+    jvmArgs("-Xss64m")
+}

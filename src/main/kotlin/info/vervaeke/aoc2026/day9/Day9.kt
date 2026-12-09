@@ -1,6 +1,7 @@
 package info.vervaeke.aoc2026.day9
 
 import info.vervaeke.aoc2026.readLines
+import java.nio.charset.StandardCharsets
 import kotlin.math.abs
 
 fun part1(grid: Grid): Long {
@@ -12,6 +13,11 @@ fun part2(grid: Grid): Long {
     grid.populate()
     grid.complete()
     return grid.score()
+}
+
+fun part2Again(grid: Grid): Long {
+    val graph = grid.toGraph()
+    TODO()
 }
 
 data class Coord(val row: Int, val col: Int) {
@@ -52,6 +58,10 @@ enum class Symbol(val value: Char, val links: Set<Coord>, val baseScore: Int) {
                 ?: throw IllegalArgumentException("Unknown links: $links")
         }
     }
+
+}
+
+data class Graph(val nodes: List<Coord>, val edges: Map<Coord, MutableList<Coord>>) {
 
 }
 
@@ -122,13 +132,14 @@ data class Grid(val symbols: List<MutableList<Symbol?>>) {
             return true
         }
 
-        val links = get(target)?.links ?: directions
+        val targetLinks = (get(target)?.links ?: directions).map { target + it }
+        val sourceLinks = (get(source)?.links ?: directions).map { source + it }
 
-        return links.any { target + it == source }
+        return target in sourceLinks && source in targetLinks
     }
 
     fun neighbours(coord: Coord): List<Coord> {
-        return listOf(UP, DOWN, LEFT, RIGHT)
+        return listOf(RIGHT, UP, LEFT, DOWN)
             .map { Coord(coord.row + it.row, coord.col + it.col) }
             .filter { it in coords }
     }
@@ -166,10 +177,10 @@ data class Grid(val symbols: List<MutableList<Symbol?>>) {
     fun complete() {
         val start = Coord(0, 0)
         val targetLength = coords.count { get(it) != Symbol.BLOCKED }
-        println("target length = $targetLength")
+//        println("target length = $targetLength")
         val result: List<Coord> = dfs(mutableListOf(start), targetLength)!!
 
-        println("targetLength = ${result.size}")
+//        println("targetLength = ${result.size}")
         val coordsAndSymbols: List<Pair<Coord, Symbol>> = result.mapIndexed { index: Int, current: Coord ->
             val previous: Coord = result[(index - 1 + result.size) % result.size]
             val next: Coord = result[(index + 1) % result.size]
@@ -180,11 +191,14 @@ data class Grid(val symbols: List<MutableList<Symbol?>>) {
     }
 
     var maxDepth = 0
+    val reader = System.`in`.bufferedReader(StandardCharsets.UTF_8)
 
     fun dfs(path: MutableList<Coord>, targetLength: Int): List<Coord>? {
+//        println("DFS: ${path.size} / $targetLength")
+//        reader.readLine()
         val last = path.last()
 
-        if (path.size >= targetLength) {
+        if (path.size == targetLength) {
             if (last.l1Distance(path.first()) == 1) {
                 return path
             }
@@ -192,26 +206,72 @@ data class Grid(val symbols: List<MutableList<Symbol?>>) {
         }
         if (path.size > maxDepth) {
             maxDepth = path.size
+//            println(renderWithPath(path))
             println("Max depth: $maxDepth")
         }
-        // neighbours, not out of bounds
-        neighbours(last)
-            // not already in path
-            .filter { it !in path }
-            // not blocked
-            .filter { get(it) != Symbol.BLOCKED }
-            // can connect to last
-            .filter { canConnect(last, it - last) }
-            .forEach { next ->
-                path.add(next)
-                val result = dfs(path, targetLength)
-                if (result != null) {
-                    return result
-                }
-                path.removeLast()
-            }
 
+        val forcedNext = checkForcedNext(path)
+        if (forcedNext != null) {
+            path.add(forcedNext)
+            val result = dfs(path, targetLength + 1)
+            if (result != null) {
+                return result
+            }
+            path.remove(forcedNext)
+        } else {
+
+            // neighbours, not out of bounds
+            neighbours(last)
+                // not already in path
+                .filter { it !in path }
+                // not blocked
+                .filter { get(it) != Symbol.BLOCKED }
+                // can connect to last
+                .filter { canConnect(last, it - last) }
+                .forEach { next ->
+                    path.add(next)
+                    val result = dfs(path, targetLength)
+                    if (result != null) {
+                        return result
+                    }
+                    path.removeLast()
+                }
+
+        }
         return null
+    }
+
+    private fun checkForcedNext(path: List<Coord>): Coord? {
+        val head = path.last()
+        directions.filter { head + it in coords }
+            .forEach { dir ->
+                val candidate = head + dir
+                val n: Symbol? = get(candidate)
+                if (n != null && dir.reversed in n.links) {
+                    return candidate
+                }
+            }
+        return null
+    }
+
+    private fun renderWithPath(path: MutableList<Coord>): String {
+        val render = symbols.map { row -> row.map { it?.value ?: '.' }.toMutableList() }
+        path.forEachIndexed { index, coord ->
+            render[coord.row][coord.col] = (index % 10).digitToChar()
+        }
+        println(symbols.size * symbols[0].size)
+        return render.take(40).joinToString("\n") { row -> row.joinToString("") }
+    }
+
+    fun toGraph(): Graph {
+        val nodes = coords.filter { get(it) != Symbol.BLOCKED }
+        val edges = nodes.associateWith { node ->
+            neighbours(node)
+                .filter { get(it) != Symbol.BLOCKED }
+                .filter { canConnect(node, it - node) }
+                .toMutableList()
+        }
+        return Graph(nodes, edges)
     }
 
 }
@@ -222,10 +282,17 @@ fun readGrid(lines: List<String>) = Grid(
     lines
         .map { line -> line.map { Symbol.of(it) }.toMutableList() })
 
+fun analyse(grid: Grid) {
+    grid.populate()
+    println(grid)
+}
+
 fun main() {
     val grid = readGrid("inputs/day9.input")
 
-    println("Part 1: ${part1(grid)}")
-
+//    analyse(grid)
+//    println("Part 1: ${part1(grid)}")
     println("Part 2: ${part2(grid)}")
+
+
 }
