@@ -2,7 +2,6 @@ package info.vervaeke.aoc2026.day9
 
 import info.vervaeke.aoc2026.readLines
 import info.vervaeke.aoc2026.day9.Direction.*
-import java.nio.charset.StandardCharsets
 
 fun part1(grid: Grid): Long {
     grid.populate()
@@ -13,11 +12,6 @@ fun part2(grid: Grid): Long {
     grid.populate()
     grid.complete()
     return grid.score()
-}
-
-fun part2Again(grid: Grid): Long {
-    val graph = grid.toGraph()
-    TODO()
 }
 
 data class Coord(val row: Int, val col: Int) {
@@ -63,8 +57,88 @@ enum class Symbol(val value: Char, val links: Set<Direction>, val baseScore: Int
 
 }
 
-data class Graph(val nodes: List<Coord>, val edges: Map<Coord, MutableList<Coord>>) {
+data class Graph(
+    val nodes: List<Coord>,
+    val edges: Map<Coord, List<Coord>>,
+    val requiredEdges: Map<Coord, List<Coord>> = emptyMap(),
+) {
+    var maxDepth = 0
+        private set
 
+    fun findCycle(start: Coord): List<Coord>? {
+        require(start in edges) { "Start point is not in the graph: $start" }
+        val path = mutableListOf(start)
+        val visited = mutableSetOf(start)
+        if (!remainingGraphIsValid(path, visited)) return null
+        return findCycle(path, visited)
+    }
+
+    private fun findCycle(path: MutableList<Coord>, visited: MutableSet<Coord>): List<Coord>? {
+        val head = path.last()
+        if (path.size == nodes.size) {
+            return if (path.first() in edges.getValue(head)) path else null
+        }
+        if (path.size > 1 && !canStillComplete(path, visited)) return null
+
+        if (path.size > maxDepth) {
+            maxDepth = path.size
+            println("Max depth: $maxDepth")
+        }
+
+        val forcedNext = requiredEdges[head]?.firstOrNull { it !in visited }
+        val candidates = if (forcedNext != null) listOf(forcedNext)
+            else edges.getValue(head).filter { it !in visited }
+
+        for (next in candidates) {
+            path.add(next)
+            visited.add(next)
+            val result = findCycle(path, visited)
+            if (result != null) return result
+            path.removeLast()
+            visited.remove(next)
+        }
+        return null
+    }
+
+    private fun canStillComplete(path: List<Coord>, visited: Set<Coord>): Boolean {
+        val start = path.first()
+        val head = path.last()
+        val previous = path[path.lastIndex - 1]
+        if (previous == start) return true
+
+        fun isAvailable(point: Coord) = point !in visited || point == start || point == head
+
+        val affected = edges.getValue(previous).filter(::isAvailable)
+        for (point in affected) {
+            val requiredLinks = if (point == start || point == head) 1 else 2
+            if (edges.getValue(point).count(::isAvailable) < requiredLinks) return false
+        }
+
+        // Removing the previous head can only disconnect the graph if it had multiple remaining neighbours.
+        return affected.size < 2 || remainingGraphIsValid(path, visited)
+    }
+
+    private fun remainingGraphIsValid(path: List<Coord>, visited: Set<Coord>): Boolean {
+        val start = path.first()
+        val head = path.last()
+        fun isAvailable(point: Coord) = point !in visited || point == start || point == head
+
+        val reached = mutableSetOf(head)
+        val pending = ArrayDeque<Coord>()
+        pending.addLast(head)
+        while (pending.isNotEmpty()) {
+            val point = pending.removeFirst()
+            val availableNeighbours = edges.getValue(point).filter(::isAvailable)
+            val requiredLinks = if (point == start && point == head) 2
+                else if (point == start || point == head) 1 else 2
+            if (availableNeighbours.size < requiredLinks) return false
+            for (neighbour in availableNeighbours) {
+                if (reached.add(neighbour)) pending.addLast(neighbour)
+            }
+        }
+
+        return reached.size == nodes.count(::isAvailable)
+    }
 }
 
 data class Grid(val symbols: List<MutableList<Symbol?>>) {
@@ -175,11 +249,8 @@ data class Grid(val symbols: List<MutableList<Symbol?>>) {
 
     fun complete() {
         val start = Coord(0, 0)
-        val targetLength = coords.count { get(it) != Symbol.BLOCKED }
-//        println("target length = $targetLength")
-        val result: List<Coord> = dfs(mutableListOf(start), targetLength)!!
+        val result = checkNotNull(toGraph().findCycle(start)) { "No complete loop found" }
 
-//        println("targetLength = ${result.size}")
         val coordsAndSymbols: List<Pair<Coord, Symbol>> = result.mapIndexed { index: Int, current: Coord ->
             val previous: Coord = result[(index - 1 + result.size) % result.size]
             val next: Coord = result[(index + 1) % result.size]
@@ -192,150 +263,18 @@ data class Grid(val symbols: List<MutableList<Symbol?>>) {
         coordsAndSymbols.forEach { (coord, symbol) -> set(coord, symbol) }
     }
 
-    var maxDepth = 0
-    val reader = System.`in`.bufferedReader(StandardCharsets.UTF_8)
-
-    fun dfs(path: MutableList<Coord>, targetLength: Int): List<Coord>? {
-        val visited = path.toMutableSet()
-        val graph = toGraph().takeIf { it.nodes.size == targetLength }
-        if (graph != null && path.size < targetLength && !remainingGraphIsValid(path, visited, graph)) {
-            return null
-        }
-        return dfs(path, targetLength, visited, graph)
-    }
-
-    private fun dfs(
-        path: MutableList<Coord>,
-        targetLength: Int,
-        visited: MutableSet<Coord>,
-        graph: Graph?,
-    ): List<Coord>? {
-//        println("DFS: ${path.size} / $targetLength")
-//        reader.readLine()
-        val last = path.last()
-
-        if (path.size >= targetLength) {
-            val direction = last.directionTo(path.first())
-            if (direction != null && canConnect(last, direction)) {
-                return path
-            }
-            return null
-        }
-        if (graph != null && path.size > 1 && !canStillComplete(path, visited, graph)) {
-            return null
-        }
-        if (path.size > maxDepth) {
-            maxDepth = path.size
-//            println(renderWithPath(path))
-            println("Max depth: $maxDepth")
-        }
-
-        val forcedNext = checkForcedNext(path, visited)
-        if (forcedNext != null) {
-            path.add(forcedNext)
-            visited.add(forcedNext)
-            val result = dfs(path, targetLength, visited, graph)
-            if (result != null) {
-                return result
-            }
-            path.removeLast()
-            visited.remove(forcedNext)
-        } else {
-
-            // neighbours, not out of bounds
-            neighbours(last)
-                // not already in path
-                .filter { it !in visited }
-                // not blocked
-                .filter { get(it) != Symbol.BLOCKED }
-                // can connect to last
-                .filter { canConnect(last, checkNotNull(last.directionTo(it))) }
-                .forEach { next ->
-                    path.add(next)
-                    visited.add(next)
-                    val result = dfs(path, targetLength, visited, graph)
-                    if (result != null) {
-                        return result
-                    }
-                    path.removeLast()
-                    visited.remove(next)
-                }
-
-        }
-        return null
-    }
-
-    private fun canStillComplete(path: List<Coord>, visited: Set<Coord>, graph: Graph): Boolean {
-        val start = path.first()
-        val head = path.last()
-        val previous = path[path.lastIndex - 1]
-        if (previous == start) return true
-
-        fun isAvailable(point: Coord) = point !in visited || point == start || point == head
-
-        val affected = graph.edges.getValue(previous).filter(::isAvailable)
-        for (point in affected) {
-            val requiredLinks = if (point == start || point == head) 1 else 2
-            if (graph.edges.getValue(point).count(::isAvailable) < requiredLinks) return false
-        }
-
-        // Removing the previous head can only disconnect the graph if it had multiple remaining neighbours.
-        return affected.size < 2 || remainingGraphIsValid(path, visited, graph)
-    }
-
-    private fun remainingGraphIsValid(path: List<Coord>, visited: Set<Coord>, graph: Graph): Boolean {
-        val start = path.first()
-        val head = path.last()
-        fun isAvailable(point: Coord) = point !in visited || point == start || point == head
-
-        val reached = mutableSetOf(head)
-        val pending = ArrayDeque<Coord>()
-        pending.addLast(head)
-        while (pending.isNotEmpty()) {
-            val point = pending.removeFirst()
-            val availableNeighbours = graph.edges.getValue(point).filter(::isAvailable)
-            val requiredLinks = if (point == start && point == head) 2
-                else if (point == start || point == head) 1 else 2
-            if (availableNeighbours.size < requiredLinks) return false
-            for (neighbour in availableNeighbours) {
-                if (reached.add(neighbour)) pending.addLast(neighbour)
-            }
-        }
-
-        return reached.size == graph.nodes.count(::isAvailable)
-    }
-
-    private fun checkForcedNext(path: List<Coord>, visited: Set<Coord>): Coord? {
-        val head = path.last()
-        directions.filter { isInBounds(head.move(it)) }
-            .forEach { dir ->
-                val candidate = head.move(dir)
-                val n: Symbol? = get(candidate)
-                if (n != null && candidate !in visited && dir.opposite in n.links && canConnect(head, dir)) {
-                    return candidate
-                }
-            }
-        return null
-    }
-
-    private fun renderWithPath(path: MutableList<Coord>): String {
-        val render = symbols.map { row -> row.map { it?.value ?: '.' }.toMutableList() }
-        path.forEachIndexed { index, coord ->
-            render[coord.row][coord.col] = (index % 10).digitToChar()
-        }
-        println(symbols.size * symbols[0].size)
-        return render.take(40).joinToString("\n") { row -> row.joinToString("") }
-    }
-
     fun toGraph(): Graph {
         val nodes = coords.filter { get(it) != Symbol.BLOCKED }
         val edges = nodes.associateWith { node ->
             neighbours(node)
                 .filter { get(it) != Symbol.BLOCKED }
                 .filter { canConnect(node, checkNotNull(node.directionTo(it))) }
-                .toMutableList()
         }
-        return Graph(nodes, edges)
+        val requiredEdges = nodes.associateWith { node ->
+            directions.map { node.move(it) }
+                .filter { it in edges.getValue(node) && get(it) != null }
+        }
+        return Graph(nodes, edges, requiredEdges)
     }
 
 }

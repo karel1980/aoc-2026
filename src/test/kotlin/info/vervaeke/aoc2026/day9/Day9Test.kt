@@ -17,10 +17,24 @@ class Day9Test {
     }
 
     @Test
+    fun `graph finds a cycle from its edges without consulting a grid`() {
+        val a = Coord(0, 0)
+        val b = Coord(10, 0)
+        val c = Coord(10, 10)
+        val d = Coord(0, 10)
+        val graph = Graph(
+            listOf(a, b, c, d),
+            mapOf(a to listOf(b, d), b to listOf(a, c), c to listOf(b, d), d to listOf(c, a)),
+        )
+
+        assertThat(graph.findCycle(a)).containsExactly(a, b, c, d)
+    }
+
+    @Test
     fun `dfs can revisit a cell after backtracking`() {
         val grid = readGrid(listOf("....", "....", "##.."))
 
-        val result = grid.dfs(mutableListOf(Coord(0, 0)), 10)
+        val result = grid.toGraph().findCycle(Coord(0, 0))
 
         assertThat(result).hasSize(10).doesNotHaveDuplicates()
     }
@@ -36,14 +50,14 @@ class Day9Test {
     fun `forced move must be allowed by the current symbol`() {
         val grid = readGrid(listOf("..", "JJ"))
 
-        assertThat(grid.dfs(mutableListOf(Coord(0, 0)), 4)).isNull()
+        assertThat(grid.toGraph().findCycle(Coord(0, 0))).isNull()
     }
 
     @Test
     fun `loop endpoints must connect to each other`() {
         val grid = readGrid(listOf("F7", "FJ"))
 
-        assertThat(grid.dfs(mutableListOf(Coord(0, 0)), 4)).isNull()
+        assertThat(grid.toGraph().findCycle(Coord(0, 0))).isNull()
     }
 
     @Test
@@ -53,16 +67,18 @@ class Day9Test {
             ..#..
         """.trimIndent().lines())
 
-        assertThat(grid.dfs(mutableListOf(Coord(0, 0)), 8)).isNull()
-        assertThat(grid.maxDepth).isZero()
+        val graph = grid.toGraph()
+        assertThat(graph.findCycle(Coord(0, 0))).isNull()
+        assertThat(graph.maxDepth).isZero()
     }
 
     @Test
     fun `prunes a connected region with a dead end`() {
         val grid = readGrid(listOf("...", "..#"))
 
-        assertThat(grid.dfs(mutableListOf(Coord(0, 0)), 5)).isNull()
-        assertThat(grid.maxDepth).isZero()
+        val graph = grid.toGraph()
+        assertThat(graph.findCycle(Coord(0, 0))).isNull()
+        assertThat(graph.maxDepth).isZero()
     }
 
     @Test
@@ -370,6 +386,13 @@ class Day9Test {
         println(grid.toString())
         assertThat(score)
             .isEqualTo(662985)
+    }
+
+    @Test
+    fun `part 2 completes the unsolved example using the graph`() {
+        val grid = readGrid(listOf("...#..", "......", "F...F.", "L..7..", "......", "...#.."))
+
+        assertThat(part2(grid)).isEqualTo(662985)
     }
 
 }
