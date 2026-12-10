@@ -1,6 +1,7 @@
 package info.vervaeke.aoc2026.day10
 
 import info.vervaeke.aoc2026.readLines
+import java.util.PriorityQueue
 
 data class Coord(val row: Int, val col: Int) {
     operator fun plus(direction: Direction): Coord {
@@ -58,14 +59,70 @@ data class Graph(
         println("No shelter found from $coord")
         TODO("fix me")
     }
+
+    fun findBroadcastShelterDistance(region: Region): Long {
+        data class State(val positions: List<Coord>, val distance: Long, val estimatedTotal: Long)
+
+        val robots = region.robots.toList()
+        val shelterDistances = precalculateShelterDistances(region)
+
+        fun heuristic(positions: List<Coord>): Long =
+            positions.maxOfOrNull { coord ->
+                checkNotNull(shelterDistances[coord]) { "No shelter reachable from $coord" }
+            } ?: 0L
+
+        // each 'node' is the combination of positions of robots in the region
+        val visited = mutableSetOf<List<Coord>>()
+        val queue = PriorityQueue(compareBy<State> { it.estimatedTotal })
+        queue.add(State(robots, 0L, heuristic(robots)))
+
+        while (queue.isNotEmpty()) {
+            val (currentPositions, distance) = queue.remove()
+
+            if (currentPositions.all { it in region.shelters }) {
+                println("All robots reached shelters with distance $distance")
+                return distance
+            }
+
+            if (currentPositions !in visited) {
+                visited.add(currentPositions)
+                Direction.entries.forEach { direction ->
+                    val updatedRobots = currentPositions.map { if (it + direction in nodes) it + direction else it }
+                    val nextDistance = distance + 1
+                    queue.add(State(updatedRobots, nextDistance, nextDistance + heuristic(updatedRobots)))
+                }
+            }
+        }
+        TODO("no solution found")
+    }
+
+    fun precalculateShelterDistances(region: Region): Map<Coord, Long> {
+        val visited = mutableSetOf<Coord>()
+        val result = mutableMapOf<Coord, Long>()
+        val queue = ArrayDeque(region.shelters.map { it to 0L })
+
+        while (queue.isNotEmpty()) {
+            val (node, distance) = queue.removeFirst()
+
+            if (node !in visited) {
+                visited.add(node)
+                result[node] = distance
+                getNeighbors(node).forEach { neighbor ->
+                    queue.add(neighbor to (distance + 1))
+                }
+            }
+        }
+        return result
+    }
+
 }
 
 fun part1(graph: Graph): Long {
-    return graph.regions.fold(1) { acc, region -> acc * graph.findShelterDistances(region) }
+    return graph.regions.fold(1L) { acc, region -> acc * graph.findShelterDistances(region) }
 }
 
-fun part2(graph: Graph): Int {
-    TODO()
+fun part2(graph: Graph): Long {
+    return graph.regions.fold(1L) { acc, region -> acc * graph.findBroadcastShelterDistance(region) }
 }
 
 fun readGraph(resourceName: String): Graph {
@@ -90,7 +147,7 @@ fun readGraph(resourceName: String): Graph {
     }
 
     val emptyLines = listOf(0) + lines.indices.filter { lines[it].trim().isEmpty() } + listOf(lines.size + 1)
-    val regionRows = emptyLines.zipWithNext().map { (start, end) -> start  until end }
+    val regionRows = emptyLines.zipWithNext().map { (start, end) -> start until end }
 
     val regions = regionRows.map { range ->
         Region(
@@ -113,4 +170,5 @@ fun buildEdges(nodes: MutableSet<Coord>): Map<Coord, Set<Coord>> {
 fun main() {
     val graph = readGraph("inputs/day10.input")
     println("part 1: ${part1(graph)}")
+    println("part 2: ${part2(graph)}")
 }
