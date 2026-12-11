@@ -14,6 +14,8 @@ fun part2(grid: Grid): Long {
     return grid.score()
 }
 
+val rows = 0 until 99
+
 data class Coord(val row: Int, val col: Int) {
     fun move(direction: Direction) = Coord(row + direction.rowOffset, col + direction.colOffset)
 
@@ -66,6 +68,7 @@ data class Graph(
         val path = mutableListOf(start)
         val visited = mutableSetOf(start)
         if (!remainingPointsCanFormCycle(path, visited)) return null
+
         return findCycle(path, visited)
     }
 
