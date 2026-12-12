@@ -1,28 +1,112 @@
 package info.vervaeke.aoc2026.day11
 
 import info.vervaeke.aoc2026.readLines
+import kotlin.math.max
+import kotlin.math.min
 
 fun part1(instructions: List<Instruction>): Long {
     return executeInstructions(instructions, 2026)
+}
 
+fun part2(instructions: List<Instruction>): Long {
+    val ranges = simplify(instructions.asReversed().fold(setOf(Range(2026, 2026))) { acc, instruction ->
+        println("Instruction: $instruction")
+        val outputRanges = simplify(instruction.updateRanges(acc))
+        println("output ranges")
+        acc.sortedBy { it.low }.forEach {
+            println("     $it")
+        }
+        println("input ranges")
+        outputRanges.sortedBy { it.low }.forEach {
+            println("     $it")
+        }
+        println()
+        outputRanges
+    })
+    ranges.sortedBy { it.low }.forEach {
+        println(it)
+    }
+    return ranges.sumOf { it.high - it.low + 1 }
 }
 
 fun executeInstructions(instructions: List<Instruction>, lng: Long): Long =
     instructions.fold(lng) { acc, instruction -> instruction.execute(acc) }
 
+data class Range(val low: Long, val high: Long) {
+    fun intersect(other: Range): Range {
+        return Range(max(low, other.low), min(high, other.high))
+    }
+
+    operator fun contains(value: Long): Boolean {
+        return value in low..high
+    }
+
+    companion object {
+        fun of(pair: Pair<Long, Long>) = Range(pair.first, pair.second)
+    }
+}
+
 sealed interface Instruction {
     fun execute(value: Long): Long
+    fun updateRanges(ranges: Set<Range>): Set<Range>
 }
 
 data class IfGreaterThan(val threshold: Long, val body: Instruction) : Instruction {
     override fun execute(value: Long): Long {
         return if (value > threshold) body.execute(value) else value
     }
+
+    override fun updateRanges(ranges: Set<Range>): Set<Range> {
+        val conditionRange = Range.of(threshold + 1 to Long.MAX_VALUE)
+        val notConditionRange = Range.of(Long.MIN_VALUE to threshold)
+
+        val notMatchingCondition = ranges.map {
+            notConditionRange.intersect(it)
+        }
+        val matchingCondition = body.updateRanges(ranges.map {
+            conditionRange.intersect(it)
+        }.toSet())
+
+        return (notMatchingCondition + matchingCondition).toSet()
+    }
 }
+
+fun simplify(actual: Set<Range>): Set<Range> {
+    val sorted = actual.sortedBy { it.low }
+    val result = mutableListOf<Range>()
+    for (range in sorted) {
+        if (result.isEmpty()) {
+            result.add(range)
+        } else {
+            val last = result.last()
+            if (last.high >= range.low - 1) {
+                result[result.lastIndex] = Range(last.low, max(last.high, range.high))
+            } else {
+                result.add(range)
+            }
+        }
+    }
+    return result.filter { it.high >= it.low }.toSet()
+}
+
 
 data class IfLessThan(val threshold: Long, val body: Instruction) : Instruction {
     override fun execute(value: Long): Long {
         return if (value < threshold) body.execute(value) else value
+    }
+
+    override fun updateRanges(ranges: Set<Range>): Set<Range> {
+        val conditionRange = Range.of(Long.MIN_VALUE to threshold - 1)
+        val notConditionRange = Range.of(threshold to Long.MAX_VALUE)
+
+        val notMatchingCondition = ranges.map {
+            notConditionRange.intersect(it)
+        }
+        val matchingCondition = ranges.map {
+            conditionRange.intersect(it)
+        }.toSet()
+
+        return (notMatchingCondition + body.updateRanges(matchingCondition)).toSet()
     }
 }
 
@@ -30,11 +114,19 @@ data class Add(val amount: Long) : Instruction {
     override fun execute(value: Long): Long {
         return value + amount
     }
+
+    override fun updateRanges(ranges: Set<Range>): Set<Range> {
+        return ranges.map { Range(it.low - amount, it.high - amount) }.toSet()
+    }
 }
 
 data class SubtractFrom(val amount: Long) : Instruction {
     override fun execute(value: Long): Long {
         return amount - value
+    }
+
+    override fun updateRanges(ranges: Set<Range>): Set<Range> {
+        return ranges.map { Range(amount - it.high, amount - it.low) }.toSet()
     }
 }
 
@@ -70,9 +162,9 @@ fun parseInstruction(line: String): Instruction {
 
 private fun toOperation(parts: List<String>): Instruction {
     val op = parts[3]
-    when (op) {
-        "+" -> return Add(parts[4].toLong())
-        "-" -> return SubtractFrom(parts[2].toLong())
+    return when (op) {
+        "+" -> Add(parts[4].toLong())
+        "-" -> SubtractFrom(parts[2].toLong())
         else -> throw IllegalArgumentException("Unknown instruction: ${parts[3]}")
     }
 }
@@ -90,4 +182,5 @@ private fun toConditionalInstruction(parts: List<String>): Instruction {
 
 fun main() {
     println("Part 1: ${part1(readInstructions("inputs/day11.input"))}")
+    println("Part 2: ${part2(readInstructions("inputs/day11.input"))}")
 }
